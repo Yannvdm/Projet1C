@@ -6,4 +6,5 @@ set(CMAKE_CXX_STANDARD 14)
 add_executable(Projet1C
         Makefile
         philo.sh
-        philo.c)
+        philo.c
+        productConso.c)
