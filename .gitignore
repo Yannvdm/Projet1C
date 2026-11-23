@@ -6,6 +6,22 @@ cmake_install.cmake
 
 *.o
 *.out
+
+# Exécutables Partie 1
+philosophes
+producer_consumer
+reader_writer
+
+# Exécutables Partie 2
+philosophes_tas
+producer_consumer_tas
+reader_writer_tas
+philosophes_tatas
+producer_consumer_tatas
+reader_writer_tatas
+compare_lock
+
+# Anciens exécutables
 philo
 prodcons
 lectecr
