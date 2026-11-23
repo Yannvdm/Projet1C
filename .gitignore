@@ -27,5 +27,6 @@ prodcons
 lectecr
 
 tmp/
+results/
 *.csv
 *.log
