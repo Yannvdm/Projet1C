@@ -6,8 +6,13 @@
 #include <stdbool.h>
 
 pthread_mutex_t mutex;
+pthread_mutex_t wmutex;
+
 sem_t db;          // Accès à la base de données
+sem_t readTry;     //porte d'entrée aux lecteurs
+
 int readcount = 0; // Nombre de lecteurs actifs
+int writecount = 0; // Nombre d'écrivains en attente ou actifs
 
 int nbLectures;
 int nbWrites;
@@ -25,14 +30,39 @@ void *writer(void *arg) {
 
     for (int i = 0; i < iter; i++) {
 
+        //entrée
+        pthread_mutex_lock(&wmutex);
+
+        writecount++;
+
+        if (writecount == 1) {
+            sem_wait(&readTry);
+        }
+
+        pthread_mutex_unlock(&wmutex);
+
+        //accès à la base
         sem_wait(&db);
         // Section critique : un seul writer à la fois
         for (int i=0; i<10000; i++); // simulation cpu
 
         sem_post(&db);
 
-        rerturn NULL;
+        //départ
+
+        pthread_mutex_lock(&wmutex);
+
+        writecount--;
+
+        if (writecount == 0) {
+            sem_post(&readTry);
+        }
+
+        pthread_mutex_unlock(&wmutex);
+
+        
     }
+    return NULL;
 }
 
 void *reader(void *arg) {
@@ -43,26 +73,36 @@ void *reader(void *arg) {
 
     for (int i = 0; i < iter; i++) {
         // Début de lecture : mise à jour protégée de readcount
+        sem_wait(&readTry);
+
         pthread_mutex_lock(&mutex);
+
         readcount++;
+
         if (readcount == 1) { // Le premier lecteur réserve l'accès exclusif à la db
             sem_wait(&db);
         }
         pthread_mutex_unlock(&mutex);
 
-        // Lecture de la base de données (plusieurs lecteurs en parallèle autorisés)
+        sem_post(&readTry);
+
         for (int i=0; i<10000; i++); // simulation cpu
 
-        // Fin de lecture : mise à jour protégée de readcount
+        // sortie après lecture
+
         pthread_mutex_lock(&mutex);
+
         readcount--;
+
         if (readcount == 0) { // Le dernier lecteur libère l'accès à la db
             sem_post(&db);
         }
+
         pthread_mutex_unlock(&mutex);
 
-        rerturn NULL;
+        
     }
+    return NULL;
 }
 
 int main(int argc, char** argv) {
@@ -83,7 +123,10 @@ int main(int argc, char** argv) {
 
     //init des sems et mutex
     pthread_mutex_init(&mutex, NULL);
+    pthread_mutex_init(&wmutex, NULL);
     sem_init(&db, 0, 1);
+    sem_init(&readTry, 0, 1);
+
 
     //allocation mémoire
     pthread_t *writers = malloc(sizeof(pthread_t) * nbWriters);
@@ -117,7 +160,10 @@ int main(int argc, char** argv) {
 
     //nettoyage
     pthread_mutex_destroy(&mutex);
+    pthread_mutex_destroy(&wmutex);
     sem_destroy(&db);
+    sem_destroy(&readTry);
+    
 
     free(writers);
     free(readers);
