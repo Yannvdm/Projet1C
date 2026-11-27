@@ -46,7 +46,7 @@ void *consumer(void *arg) {
 
     int id = *(int *)arg;
 
-    int iter = 131072 / nbProdu + (id < 131072 % nbProdu); // nombre d'itérations pour chaque producteur
+    int iter = 131072 / nbConso + (id < 131072 % nbConso); // nombre d'itérations pour chaque consommateur
 
     for (int i = 0; i < iter; i++) {
 

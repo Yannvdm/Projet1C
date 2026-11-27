@@ -62,12 +62,12 @@ int main(int argc, char** argv) {
     //créer les threads
     for (int i = 0; i < nb_philosophes; i++) {
         ids[i] = i; //ranger dans l'ordre les ids des philosophes dans le tableau
-        //adresse de la structure à remplir; attributs du thread par défaut (NULL);
-        //addresse de la fonction "philosophes à appeler; argument de philosophes, adresse de la case avec l'id du philosophe qu'on créer, phtread_create demande un pointeur
+        //adresse où l'identifiant du thread sera stocké; attributs du thread par défaut (NULL);
+        //addresse de la fonction "philosophes à appeler; argument de la fonction "philosophes", adresse de la case avec l'id du philosophe qu'on créer, phtread_create demande un pointeur
         pthread_create(&phil[i], NULL, philosophes, &ids[i]);
     }
 
-    //récupérer les infos des threads via pthread_join
+    //récupérer les infos des threads via pthread_join, fait attendre que les threads se terminent
     for (int i = 0; i < nb_philosophes; i++) {
         pthread_join(phil[i], NULL);
     }

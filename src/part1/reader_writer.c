@@ -21,7 +21,6 @@ int nbWriters;
 int nbReaders;
 
 
-
 void *writer(void *arg) {
 
     int id = *(int *)arg;

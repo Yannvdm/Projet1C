@@ -7,7 +7,7 @@ cd "${ROOT_DIR}" || exit 1
 
 # Compilation
 make -s clean 2>>error.log
-make -s philosophes producer_consumer 2>>error.log
+make -s philosophes producer_consumer reader_writer 2>>error.log
 
 # Dossiers temporaires et de résultats selon les consignes
 mkdir -p tmp results
@@ -59,6 +59,29 @@ for run in 1 2 3 4 5; do
         tr -d '\n' < tmp/perf >> "$CSV_PRODCONS"
     done
     echo "" >> "$CSV_PRODCONS"
+done
+
+# ==========================================
+# 3. Benchmark Lecteurs / Écrivains
+# ==========================================
+CSV_RW="results/reader_writer.csv"
+echo "2t,4t,8t,16t,32t" > "$CSV_RW"
+
+echo "[+] Lancement du benchmark Lecteurs/Écrivains..."
+for run in 1 2 3 4 5; do
+    first=true
+    for total in $THREADS; do
+        half=$((total / 2)) # Répartition égale selon la consigne
+        if [ "$first" = true ]; then
+            first=false
+        else
+            echo -n "," >> "$CSV_RW"
+        fi
+
+        /usr/bin/time -f "%e" -o tmp/perf ./reader_writer "$half" "$half" >/dev/null 2>>error.log
+        tr -d '\n' < tmp/perf >> "$CSV_RW"
+    done
+    echo "" >> "$CSV_RW"
 done
 
 echo "[+] Terminé. Résultats enregistrés dans results/"
