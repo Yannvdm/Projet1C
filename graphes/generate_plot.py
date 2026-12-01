@@ -1,80 +1,183 @@
 #!/usr/bin/env python3
+"""
+generate_plot.py — Génération de tous les graphiques de performance
+
+Partie 1 (3 graphiques) : POSIX pthread_mutex + sémaphores POSIX
+Partie 2 (4 graphiques) :
+  - Philosophes      : POSIX vs TAS vs TATAS
+  - Prod/Conso       : POSIX vs TAS vs TATAS
+  - Lecteurs/Écrivains : POSIX vs TAS vs TATAS
+  - compare_lock     : TAS vs TATAS (tâche 2.2 & 2.3)
+"""
 
 import os
-import matplotlib.pyplot as plt
 import numpy as np
+import matplotlib.pyplot as plt
 
-# est ce que le dossier existe
 os.makedirs("results", exist_ok=True)
 
-# Nombre de threads testés axe x
-threads = [2, 4, 8, 16, 32]
+# Axes x
+threads_32  = [2, 4, 8, 16, 32]   # configs Partie 1 & 2.5
+threads_cl  = [1, 2, 4, 8, 16, 32] # configs compare_lock (Tâche 2.2)
 
 
-# 1. Graphique : Philosophes
-
-data_philo = np.loadtxt("results/philosophes.csv", delimiter=",", skiprows=1) #on skip l'entete du fichier csv
-mean_philo = np.mean(data_philo, axis=0)
-std_philo = np.std(data_philo, axis=0)
-
-fig1 = plt.figure()
-
-plt.errorbar(threads, mean_philo, yerr=std_philo, color="blue", linewidth=1.5, linestyle="-", marker="o", capsize=4)
-
-plt.xticks(threads)
-plt.xlabel("Nombre total de threads")
-plt.ylim(bottom=0)
-plt.ylabel("Temps d'exécution moyen [s]")
-plt.title("Performances — Problème des Philosophes")
-plt.grid(True)
-plt.legend(["POSIX (pthread_mutex)"], loc="upper left")
-
-plt.savefig("results/philosophes.png")
-plt.savefig("results/philosophes.pdf")
-plt.close()
+# ------------------------------------------------------------------ #
+# Utilitaire : charge un CSV et retourne (mean, std) par colonne      #
+# ------------------------------------------------------------------ #
+def load_csv(path):
+    """Charge un fichier CSV (avec en-tête) et retourne (mean, std)."""
+    data = np.loadtxt(path, delimiter=",", skiprows=1)
+    if data.ndim == 1:
+        data = data.reshape(1, -1)
+    return np.mean(data, axis=0), np.std(data, axis=0)
 
 
-# 2. Graphique : Producteurs / Consommateurs
+# ------------------------------------------------------------------ #
+# Partie 1 — Graphiques POSIX uniquement                             #
+# ------------------------------------------------------------------ #
 
-data_pc = np.loadtxt("results/producer_consumer.csv", delimiter=",", skiprows=1)
-mean_pc = np.mean(data_pc, axis=0)
-std_pc = np.std(data_pc, axis=0)
+# 1. Philosophes POSIX
+mean, std = load_csv("results/philosophes.csv")
+fig, ax = plt.subplots()
+ax.errorbar(threads_32, mean, yerr=std, color="blue",
+            linewidth=1.5, linestyle="-", marker="o", capsize=4,
+            label="POSIX (pthread_mutex)")
+ax.set_xticks(threads_32)
+ax.set_xlabel("Nombre total de threads")
+ax.set_ylabel("Temps d'exécution moyen [s]")
+ax.set_ylim(bottom=0)
+ax.set_title("Performances — Problème des Philosophes (Partie 1)")
+ax.grid(True)
+ax.legend(loc="upper left")
+fig.savefig("results/philosophes.png")
+fig.savefig("results/philosophes.pdf")
+plt.close(fig)
 
-fig2 = plt.figure()
+# 2. Producteurs/Consommateurs POSIX
+mean, std = load_csv("results/producer_consumer.csv")
+fig, ax = plt.subplots()
+ax.errorbar(threads_32, mean, yerr=std, color="red",
+            linewidth=1.5, linestyle="-", marker="s", capsize=4,
+            label="POSIX (mutex + sémaphores)")
+ax.set_xticks(threads_32)
+ax.set_xlabel("Nombre total de threads")
+ax.set_ylabel("Temps d'exécution moyen [s]")
+ax.set_ylim(bottom=0)
+ax.set_title("Performances — Producteurs/Consommateurs (Partie 1)")
+ax.grid(True)
+ax.legend(loc="upper left")
+fig.savefig("results/producer_consumer.png")
+fig.savefig("results/producer_consumer.pdf")
+plt.close(fig)
 
-plt.errorbar(threads, mean_pc, yerr=std_pc, color="red", linewidth=1.5, linestyle="-", marker="s", capsize=4)
+# 3. Lecteurs/Écrivains POSIX
+mean, std = load_csv("results/reader_writer.csv")
+fig, ax = plt.subplots()
+ax.errorbar(threads_32, mean, yerr=std, color="green",
+            linewidth=1.5, linestyle="-", marker="^", capsize=4,
+            label="POSIX (mutex + sémaphores)")
+ax.set_xticks(threads_32)
+ax.set_xlabel("Nombre total de threads")
+ax.set_ylabel("Temps d'exécution moyen [s]")
+ax.set_ylim(bottom=0)
+ax.set_title("Performances — Lecteurs/Écrivains (Partie 1)")
+ax.grid(True)
+ax.legend(loc="upper left")
+fig.savefig("results/reader_writer.png")
+fig.savefig("results/reader_writer.pdf")
+plt.close(fig)
 
-plt.xticks(threads)
-plt.xlabel("Nombre total de threads")
-plt.ylim(bottom=0)
-plt.ylabel("Temps d'exécution moyen [s]")
-plt.title("Performances — Producteurs / Consommateurs")
-plt.grid(True)
-plt.legend(["POSIX (mutex + sémaphores)"], loc="upper left")
 
-plt.savefig("results/producer_consumer.png")
-plt.savefig("results/producer_consumer.pdf")
-plt.close()
+# ------------------------------------------------------------------ #
+# Partie 2 — Graphiques comparatifs (POSIX vs TAS vs TATAS)          #
+# ------------------------------------------------------------------ #
+
+# Couleurs et marqueurs par implémentation
+STYLES = {
+    "POSIX":  {"color": "blue",   "marker": "o", "linestyle": "-"},
+    "TAS":    {"color": "orange", "marker": "s", "linestyle": "--"},
+    "TATAS":  {"color": "red",    "marker": "^", "linestyle": "-."},
+}
 
 
-# 3. Graphique : Lecteurs / Écrivains
+def plot_comparison(title, filename, posix_csv, tas_csv, tatas_csv, threads):
+    """Trace un graphique comparant POSIX, TAS et TATAS."""
+    fig, ax = plt.subplots()
+    for label, csv_path in [("POSIX", posix_csv), ("TAS", tas_csv), ("TATAS", tatas_csv)]:
+        try:
+            m, s = load_csv(csv_path)
+            ax.errorbar(threads, m, yerr=s, capsize=4, linewidth=1.5,
+                        label=label, **STYLES[label])
+        except FileNotFoundError:
+            print(f"[WARN] Fichier manquant : {csv_path} — courbe ignorée")
+    ax.set_xticks(threads)
+    ax.set_xlabel("Nombre total de threads")
+    ax.set_ylabel("Temps d'exécution moyen [s]")
+    ax.set_ylim(bottom=0)
+    ax.set_title(title)
+    ax.grid(True)
+    ax.legend(loc="upper left")
+    fig.savefig(f"results/{filename}.png")
+    fig.savefig(f"results/{filename}.pdf")
+    plt.close(fig)
+    print(f"[OK] {filename}.png sauvegardé")
 
-data_rw = np.loadtxt("results/reader_writer.csv", delimiter=",", skiprows=1)
-mean_rw = np.mean(data_rw, axis=0)
-std_rw = np.std(data_rw, axis=0)
 
-fig3 = plt.figure()
+# Philosophes — POSIX vs TAS vs TATAS
+plot_comparison(
+    title    = "Performances — Philosophes (POSIX vs TAS vs TATAS)",
+    filename = "philosophes_compare",
+    posix_csv= "results/philosophes.csv",
+    tas_csv  = "results/philosophes_tas.csv",
+    tatas_csv= "results/philosophes_tatas.csv",
+    threads  = threads_32,
+)
 
-plt.errorbar(threads, mean_rw, yerr=std_rw, color="green", linewidth=1.5, linestyle="-", marker="^", capsize=4)
+# Producteurs/Consommateurs — POSIX vs TAS vs TATAS
+plot_comparison(
+    title    = "Performances — Producteurs/Consommateurs (POSIX vs TAS vs TATAS)",
+    filename = "producer_consumer_compare",
+    posix_csv= "results/producer_consumer.csv",
+    tas_csv  = "results/producer_consumer_tas.csv",
+    tatas_csv= "results/producer_consumer_tatas.csv",
+    threads  = threads_32,
+)
 
-plt.xticks(threads)
-plt.xlabel("Nombre total de threads")
-plt.ylim(bottom=0)
-plt.ylabel("Temps d'exécution moyen [s]")
-plt.title("Performances — Lecteurs / Écrivains")
-plt.grid(True)
-plt.legend(["POSIX (mutex + sémaphores)"], loc="upper left")
+# Lecteurs/Écrivains — POSIX vs TAS vs TATAS
+plot_comparison(
+    title    = "Performances — Lecteurs/Écrivains (POSIX vs TAS vs TATAS)",
+    filename = "reader_writer_compare",
+    posix_csv= "results/reader_writer.csv",
+    tas_csv  = "results/reader_writer_tas.csv",
+    tatas_csv= "results/reader_writer_tatas.csv",
+    threads  = threads_32,
+)
 
-plt.savefig("results/reader_writer.png")
-plt.savefig("results/reader_writer.pdf")
-plt.close()
+
+# ------------------------------------------------------------------ #
+# Partie 2 — Tâches 2.2 & 2.3 : compare_lock (TAS vs TATAS)         #
+# ------------------------------------------------------------------ #
+
+fig, ax = plt.subplots()
+for label, csv_path, style in [
+    ("TAS",   "results/compare_lock_tas.csv",   STYLES["TAS"]),
+    ("TATAS", "results/compare_lock_tatas.csv",  STYLES["TATAS"]),
+]:
+    try:
+        m, s = load_csv(csv_path)
+        ax.errorbar(threads_cl, m, yerr=s, capsize=4, linewidth=1.5,
+                    label=label, **style)
+    except FileNotFoundError:
+        print(f"[WARN] Fichier manquant : {csv_path} — courbe ignorée")
+
+ax.set_xticks(threads_cl)
+ax.set_xlabel("Nombre de threads")
+ax.set_ylabel("Temps d'exécution total [s]")
+ax.set_ylim(bottom=0)
+ax.set_title("Comparaison TAS vs TATAS — Sections critiques (32 768 au total)")
+ax.grid(True)
+ax.legend(loc="upper left")
+fig.savefig("results/compare_lock.png")
+fig.savefig("results/compare_lock.pdf")
+plt.close(fig)
+print("[OK] compare_lock.png sauvegardé")
