@@ -9,8 +9,8 @@ cd "${ROOT_DIR}" || exit 1
 make -s clean 2>>error.log
 make -s philosophes producer_consumer reader_writer 2>>error.log
 
-# Dossiers temporaires et de résultats selon les consignes
-mkdir -p tmp results
+# Dossier temporaire
+mkdir -p tmp
 > error.log
 
 THREADS="2 4 8 16 32"
@@ -18,32 +18,30 @@ THREADS="2 4 8 16 32"
 # ==========================================
 # 1. Benchmark Philosophes
 # ==========================================
-CSV_PHILO="results/philosophes.csv"
-echo "2p,4p,8p,16p,32p" > "$CSV_PHILO"
+echo "=== Philosophes ==="
+echo "2p,4p,8p,16p,32p"
 
-echo "[+] Lancement du benchmark Philosophes..."
 for run in 1 2 3 4 5; do
     first=true
     for n in $THREADS; do
         if [ "$first" = true ]; then
             first=false
         else
-            echo -n "," >> "$CSV_PHILO"
+            echo -n ","
         fi
 
         /usr/bin/time -f "%e" -o tmp/perf ./philosophes "$n" >/dev/null 2>>error.log
-        tr -d '\n' < tmp/perf >> "$CSV_PHILO"
+        tr -d '\n' < tmp/perf
     done
-    echo "" >> "$CSV_PHILO"
+    echo ""
 done
 
 # ==========================================
 # 2. Benchmark Producteurs / Consommateurs
 # ==========================================
-CSV_PRODCONS="results/producer_consumer.csv"
-echo "2t,4t,8t,16t,32t" > "$CSV_PRODCONS"
+echo "=== Producteurs / Consommateurs ==="
+echo "2t,4t,8t,16t,32t"
 
-echo "[+] Lancement du benchmark Producteurs/Consommateurs..."
 for run in 1 2 3 4 5; do
     first=true
     for total in $THREADS; do
@@ -51,23 +49,21 @@ for run in 1 2 3 4 5; do
         if [ "$first" = true ]; then
             first=false
         else
-            echo -n "," >> "$CSV_PRODCONS"
+            echo -n ","
         fi
 
-        # Appel avec nb_consommateurs puis nb_producteurs (ou l'inverse si nbConso=nbProdu)
         /usr/bin/time -f "%e" -o tmp/perf ./producer_consumer "$half" "$half" >/dev/null 2>>error.log
-        tr -d '\n' < tmp/perf >> "$CSV_PRODCONS"
+        tr -d '\n' < tmp/perf
     done
-    echo "" >> "$CSV_PRODCONS"
+    echo ""
 done
 
 # ==========================================
 # 3. Benchmark Lecteurs / Écrivains
 # ==========================================
-CSV_RW="results/reader_writer.csv"
-echo "2t,4t,8t,16t,32t" > "$CSV_RW"
+echo "=== Lecteurs / Écrivains ==="
+echo "2t,4t,8t,16t,32t"
 
-echo "[+] Lancement du benchmark Lecteurs/Écrivains..."
 for run in 1 2 3 4 5; do
     first=true
     for total in $THREADS; do
@@ -75,13 +71,11 @@ for run in 1 2 3 4 5; do
         if [ "$first" = true ]; then
             first=false
         else
-            echo -n "," >> "$CSV_RW"
+            echo -n ","
         fi
 
         /usr/bin/time -f "%e" -o tmp/perf ./reader_writer "$half" "$half" >/dev/null 2>>error.log
-        tr -d '\n' < tmp/perf >> "$CSV_RW"
+        tr -d '\n' < tmp/perf
     done
-    echo "" >> "$CSV_RW"
+    echo ""
 done
-
-echo "[+] Terminé. Résultats enregistrés dans results/"
