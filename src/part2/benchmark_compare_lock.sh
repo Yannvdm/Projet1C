@@ -21,7 +21,7 @@ for run in 1 2 3 4 5; do
     first=true
     for n in $THREADS; do
         if [ "$first" = true ]; then first=false; else echo -n "," >> "$CSV_TAS"; fi
-        /usr/bin/time -f "%e" -o tmp/perf ./compare_lock tas "$n" >/dev/null 2>>error.log
+        /usr/bin/time -f "%e" -o tmp/perf ./compare_lock "$n" tas >/dev/null 2>>error.log
         tr -d '\n' < tmp/perf >> "$CSV_TAS"
     done
     echo "" >> "$CSV_TAS"
@@ -39,7 +39,7 @@ for run in 1 2 3 4 5; do
     first=true
     for n in $THREADS; do
         if [ "$first" = true ]; then first=false; else echo -n "," >> "$CSV_TATAS"; fi
-        /usr/bin/time -f "%e" -o tmp/perf ./compare_lock tatas "$n" >/dev/null 2>>error.log
+        /usr/bin/time -f "%e" -o tmp/perf ./compare_lock "$n" tatas >/dev/null 2>>error.log
         tr -d '\n' < tmp/perf >> "$CSV_TATAS"
     done
     echo "" >> "$CSV_TATAS"
